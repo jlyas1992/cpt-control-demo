@@ -8,7 +8,7 @@
 </style><style>
 #cloudGate{position:fixed;inset:0;z-index:9999;background:#f3f6fb;display:flex;align-items:center;justify-content:center;padding:25px}#cloudGate.hidden{display:none}.cloud-card{background:white;border:1px solid #dfe6f2;border-radius:18px;box-shadow:0 18px 55px #12234222;padding:30px;width:min(440px,100%)}.cloud-card h2{margin:0 0 7px;color:#152746}.cloud-card input{display:block;width:100%;padding:13px;border:1px solid #c8d5e6;border-radius:9px;margin:10px 0}.cloud-card button{width:100%;padding:13px;background:#1a386f;border:none;border-radius:9px;color:white;font-weight:700;cursor:pointer}.cloud-card .cloud-error{color:#a33b32;min-height:24px;font-size:13px}.cloud-muted{color:#63738e;font-size:13px;line-height:1.55}
 </style></head><body><div id="cloudGate"><div class="cloud-card"><h2>CPT Control Center</h2><form id="cloudLogin" onsubmit="cloudSignIn(event)"><label>Email<input id="cloudEmail" type="email" required autocomplete="username" placeholder="Email address"></label><label>Password<input id="cloudPassword" type="password" required autocomplete="current-password" placeholder="Password"></label><button type="submit" id="cloudLoginBtn">Sign in</button><p class="cloud-error" id="cloudError"></p></form></div></div><div class="shell">
-<header><div class="brand"><div class="mark">6010</div><div><h1>CPT Control Center</h1><div class="muted">Shipping Operations • CPT Tracking</div></div></div><div class="toolbar"><span class="pill"><span id="cloudStatus">● Shared database</span> <span id="buildVersion" title="Editing fix build" style="font-size:10px;opacity:.75;margin-left:6px">Build EDIT-04</span></span><button onclick="exportBackup()">↓ Save Backup</button><button onclick="cloudRefresh()">↻ Refresh</button><button onclick="cloudSignOut()">Sign out</button></div></header>
+<header><div class="brand"><div class="mark">6010</div><div><h1>CPT Control Center</h1><div class="muted">Shipping Operations • CPT Tracking</div></div></div><div class="toolbar"><span class="pill"><span id="cloudStatus">● Shared database</span> <span id="buildVersion" title="Editing fix build" style="font-size:10px;opacity:.75;margin-left:6px">Build MAP-1208</span></span><button onclick="exportBackup()">↓ Save Backup</button><button onclick="cloudRefresh()">↻ Refresh</button><button onclick="cloudSignOut()">Sign out</button></div></header>
 <div class="nav"><button class="active" data-tab="daily" onclick="showTab('daily')">Daily Operations</button><button data-tab="nightly" onclick="showTab('nightly')">Exceptions</button><button data-tab="weekly" onclick="showTab('weekly')">Weekly Summary</button><button data-tab="master" onclick="showTab('master')">Store Master</button><button data-tab="mustship" onclick="showTab('mustship')">Must Ship</button></div>
 <section id="daily"><div class="row tabhead"><div><b>Daily Performance</b><div class="muted">Select the shift date and record completed trailers.</div></div><div class="toolbar"><input class="filter" type="date" id="day" onchange="render();checkLow()"><select class="filter" id="viewshift" onchange="render()"><option value="All">Both shifts</option><option>1A</option><option>2A</option></select></div></div>
 <div class="cards"><div class="stat"><div class="muted">Completed Trailers</div><div class="num" id="ntrailer">0</div><div class="muted">Selected date / shift</div></div><div class="stat"><div class="muted">Total Cases</div><div class="num" id="ncases">0</div><div class="muted">Recorded cases</div></div><div class="stat"><div class="muted">Average CPT</div><div class="num" id="navg">0</div><div class="muted">Cases per trailer</div></div><div class="stat alert"><div class="muted">Under 2,100</div><div class="num" id="nunder">0</div><div class="muted">Exceptions recorded</div></div></div>
@@ -306,11 +306,32 @@ async function cloudLoadMustShips(){
   }
   return all;
 }
+const STORE_MAP_20261208={
+  '121|555':'57','121|818':'55','121|1072':'53','121|1207':'51','121|1362':'49','121|1375':'47',
+  '121|4427':'45','121|5482':'43','121|795':'42','121|919':'40','121|944':'38','121|1032':'36',
+  '121|1359':'2','121|1748':'4','121|3367':'9','121|3570':'12','121|734':'14','121|604':'16',
+  '121|836':'18','121|635':'20','121|2348':'22','121|5845':'24','121|5872':'202',
+  '122|862':'56','122|754':'54','122|514':'52','122|952':'50','122|6395':'48','122|2534':'46',
+  '122|858':'44','122|1223':'41','122|899':'39','122|556':'37','122|616':'1','122|1091':'3',
+  '122|3075':'5','122|1358':'11','122|1143':'13','122|3119':'15','122|1270':'17','122|6576':'19',
+  '122|2114':'21','122|1063':'23','122|7181':'25','122|2754':'203',
+  '123|639':'57','123|686':'55','123|758':'53','123|1134':'51','123|1367':'49','123|1658':'47',
+  '123|4487':'45','123|4556':'43','123|5735':'42','123|1024':'40','123|4520':'38','123|606':'36',
+  '123|7246':'2','123|605':'4','123|723':'9','123|740':'12','123|1076':'14','123|1227':'16',
+  '123|2733':'18','123|2860':'20','123|3750':'22','123|4144':'24','123|5392':'202',
+  '124|7245':'58','124|1011':'56','124|2630':'54','124|593':'52','124|728':'50','124|843':'48',
+  '124|889':'46','124|1018':'44','124|1061':'41','124|1121':'39','124|7194':'37','124|1153':'1',
+  '124|2615':'3','124|488':'5','124|588':'11','124|864':'13','124|1006':'15','124|1293':'17',
+  '124|1383':'19','124|1638':'21','124|2832':'23','124|5797':'25','124|5422':'203'
+};
 async function cloudLoadMaster(){
   const rows=await cloudRequest('/rest/v1/cpt_store_master?select=*&active=eq.true&order=store.asc&limit=1000');
-  return rows.map(m=>({store:String(m.store||''),batch:String(m.batch||''),lane:String(m.lane||''),
-    track:m.track_cpt===false?'No':'Yes',a:m.loader_1a||m.assigned_loader||'',
-    b:m.loader_2a||m.assigned_loader||'',note:m.mapping_note||'',storeNote:''}));
+  return rows.map(m=>{
+    const batch=String(m.batch||''),store=String(m.store||''),key=batch+'|'+store;
+    return {store,batch,lane:STORE_MAP_20261208[key]||String(m.lane||''),
+      track:m.track_cpt===false?'No':'Yes',a:m.loader_1a||m.assigned_loader||'',
+      b:m.loader_2a||m.assigned_loader||'',note:m.mapping_note||'',storeNote:''};
+  });
 }
 async function cloudRefresh(silent=false){
   if(!cloudUser || liveBusy)return;
