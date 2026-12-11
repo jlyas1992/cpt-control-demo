@@ -8,7 +8,7 @@
 </style><style>
 #cloudGate{position:fixed;inset:0;z-index:9999;background:#f3f6fb;display:flex;align-items:center;justify-content:center;padding:25px}#cloudGate.hidden{display:none}.cloud-card{background:white;border:1px solid #dfe6f2;border-radius:18px;box-shadow:0 18px 55px #12234222;padding:30px;width:min(440px,100%)}.cloud-card h2{margin:0 0 7px;color:#152746}.cloud-card input{display:block;width:100%;padding:13px;border:1px solid #c8d5e6;border-radius:9px;margin:10px 0}.cloud-card button{width:100%;padding:13px;background:#1a386f;border:none;border-radius:9px;color:white;font-weight:700;cursor:pointer}.cloud-card .cloud-error{color:#a33b32;min-height:24px;font-size:13px}.cloud-muted{color:#63738e;font-size:13px;line-height:1.55}
 </style></head><body><div id="cloudGate"><div class="cloud-card"><h2>CPT Control Center</h2><form id="cloudLogin" onsubmit="cloudSignIn(event)"><label>Email<input id="cloudEmail" type="email" required autocomplete="username" placeholder="Email address"></label><label>Password<input id="cloudPassword" type="password" required autocomplete="current-password" placeholder="Password"></label><button type="submit" id="cloudLoginBtn">Sign in</button><p class="cloud-error" id="cloudError"></p></form></div></div><div class="shell">
-<header><div class="brand"><div class="mark">6010</div><div><h1>CPT Control Center</h1><div class="muted">Shipping Operations • CPT Tracking</div></div></div><div class="toolbar"><span class="pill"><span id="cloudStatus">● Shared database</span> <span id="buildVersion" title="Editing fix build" style="font-size:10px;opacity:.75;margin-left:6px">Build MAP-1208</span></span><button onclick="exportBackup()">↓ Save Backup</button><button onclick="cloudRefresh()">↻ Refresh</button><button onclick="cloudSignOut()">Sign out</button></div></header>
+<header><div class="brand"><div class="mark">6010</div><div><h1>CPT Control Center</h1><div class="muted">Shipping Operations • CPT Tracking</div></div></div><div class="toolbar"><span class="pill"><span id="cloudStatus">● Shared database</span> <span id="buildVersion" title="Editing fix build" style="font-size:10px;opacity:.75;margin-left:6px">Build PROXY-1210</span></span><button onclick="exportBackup()">↓ Save Backup</button><button onclick="cloudRefresh()">↻ Refresh</button><button onclick="cloudSignOut()">Sign out</button></div></header>
 <div class="nav"><button class="active" data-tab="daily" onclick="showTab('daily')">Daily Operations</button><button data-tab="nightly" onclick="showTab('nightly')">Exceptions</button><button data-tab="weekly" onclick="showTab('weekly')">Weekly Summary</button><button data-tab="master" onclick="showTab('master')">Store Master</button><button data-tab="mustship" onclick="showTab('mustship')">Must Ship</button></div>
 <section id="daily"><div class="row tabhead"><div><b>Daily Performance</b><div class="muted">Select the shift date and record completed trailers.</div></div><div class="toolbar"><input class="filter" type="date" id="day" onchange="render();checkLow()"><select class="filter" id="viewshift" onchange="render()"><option value="All">Both shifts</option><option>1A</option><option>2A</option></select></div></div>
 <div class="cards"><div class="stat"><div class="muted">Completed Trailers</div><div class="num" id="ntrailer">0</div><div class="muted">Selected date / shift</div></div><div class="stat"><div class="muted">Total Cases</div><div class="num" id="ncases">0</div><div class="muted">Recorded cases</div></div><div class="stat"><div class="muted">Average CPT</div><div class="num" id="navg">0</div><div class="muted">Cases per trailer</div></div><div class="stat alert"><div class="muted">Under 2,100</div><div class="num" id="nunder">0</div><div class="muted">Exceptions recorded</div></div></div>
@@ -287,15 +287,15 @@ async function restoreBackup(ev){alert('Backup restore is disabled for the share
 function parseCSV(text){let rows=[],row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){let c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++}else if(c==='"')quoted=false;else cell+=c}else if(c==='"')quoted=true;else if(c===','){row.push(cell);cell=''}else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell=''}else cell+=c}if(row.length||cell){row.push(cell);rows.push(row)}return rows}
 async function importMaster(ev){ev.target.value='';alert('Shared Store Master changes require an admin-managed import. The app currently uses fictional test Store Master rows.')}
 
-const CLOUD_URL='https://akhsrswfwmunvxiitpdl.supabase.co';
-const CLOUD_KEY='sb_publishable_ifUSZe9N3bRZdlybNzGYnw_tyAQ4pZm';
+const CLOUD_URL='';
+const CLOUD_KEY='';
 let cloudSession=null,cloudUser=null;
 let liveSocket=null,livePoll=null,liveHeartbeat=null,liveRetry=null,liveRefreshTimer=null,liveBusy=false,liveActive=false,liveRef=0;
 function cloudErr(message){document.getElementById('cloudError').textContent=message||''}
-async function cloudAuthRequest(path,body){const r=await fetch(CLOUD_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:CLOUD_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.msg||data.error_description||data.message||'Authentication failed ('+r.status+')');return data}
+async function cloudAuthRequest(path,body){const r=await fetch('/api/supabase/auth/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.msg||data.error_description||data.message||'Authentication failed ('+r.status+')');return data}
 function cloudStoreSession(data){cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+((data.expires_in||3600)-60)*1000};cloudUser=data.user||cloudUser;sessionStorage.setItem('cpt-cloud-session-v1',JSON.stringify({session:cloudSession,user:cloudUser}))}
 async function cloudEnsureToken(){if(!cloudSession)throw Error('Not signed in');if(Date.now()<cloudSession.expires_at)return cloudSession.access_token;let d=await cloudAuthRequest('token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token});cloudStoreSession(d);return cloudSession.access_token}
-async function cloudRequest(path,opts={}){const tok=await cloudEnsureToken();const h={apikey:CLOUD_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opts.headers||{})};const res=await fetch(CLOUD_URL+path,{...opts,headers:h});let raw=await res.text();let data=raw?JSON.parse(raw):null;if(!res.ok)throw Error((data?.message||data?.error_description||'Request failed')+' ('+res.status+')');return data}
+async function cloudRequest(path,opts={}){const tok=await cloudEnsureToken();const h={Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opts.headers||{})};const res=await fetch('/api/supabase'+path,{...opts,headers:h});let raw=await res.text();let data=raw?JSON.parse(raw):null;if(!res.ok)throw Error((data?.message||data?.error_description||'Request failed')+' ('+res.status+')');return data}
 async function cloudLoadAll(){let all=[],start=0;while(true){let page=await cloudRequest('/rest/v1/cpt_records?select=*&order=created_at.desc&limit=500&offset='+start);all.push(...page);if(page.length<500)break;start+=page.length;if(start>=10000)throw Error('The reporting range exceeds 10,000 rows; a paginated reporting upgrade is required.')}return all.map(r=>({id:r.id,created_by:r.created_by,date:r.shift_date,shift:r.shift,store:r.store,trailer:r.trailer_number,cpt:r.cpt,batch:r.batch||'',lane:r.lane||'',assigned:r.assigned_loader||'',override:r.replacement_loader||'',loader:r.loader||'Unassigned',reason:r.exception_reason||'',notes:r.notes||''}))}
 async function cloudLoadMustShips(){
   let all=[],start=0;
@@ -362,10 +362,9 @@ function liveStop(){
 }
 function liveStart(){
   liveStop();liveActive=true;
-  // Fallback is intentionally independent of Realtime: missed messages and
-  // short disconnects still converge without requiring manual Refresh.
   livePoll=setInterval(()=>{if(!document.hidden && cloudUser)cloudRefresh(true)},15000);
-  liveConnect();
+  const badge=document.getElementById('cloudStatus');
+  if(badge)badge.textContent='● Auto-sync · '+app.entries.length+' records';
 }
 async function liveConnect(){
   if(!liveActive || !cloudUser)return;
